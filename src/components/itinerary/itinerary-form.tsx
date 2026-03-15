@@ -54,7 +54,7 @@ const formSchema = z.object({
   customBudgetValue: z.string().optional(),
   numberOfTravelers: z.coerce.number().min(1, "At least 1 traveler required"),
   travelStyles: z.array(z.string()).min(1, "Select at least one travel style"),
-  durationDays: z.number().min(1).default(1),
+  durationDays: z.coerce.number().min(1).default(1),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -92,11 +92,9 @@ export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
     },
   });
 
-  // Set initial date on mount to avoid hydration mismatch
   useEffect(() => {
     const today = new Date().toISOString().split('T')[0];
     form.setValue("startDate", today);
-    // Also set a default end date for initial range mode
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
     form.setValue("endDate", tomorrow.toISOString().split('T')[0]);
@@ -106,15 +104,14 @@ export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
   const watchedDurationDays = form.watch("durationDays");
 
   useEffect(() => {
-    if (dateInputType === "duration" && watchedStartDate && typeof watchedDurationDays === 'number') {
+    if (dateInputType === "duration" && watchedStartDate) {
       const start = new Date(watchedStartDate);
+      const duration = Number(watchedDurationDays) || 1;
       
-      // Check if the starting date is valid
       if (!isNaN(start.getTime())) {
         const end = new Date(start);
-        end.setDate(start.getDate() + watchedDurationDays);
+        end.setDate(start.getDate() + duration);
         
-        // Final check before formatting to avoid RangeError
         if (!isNaN(end.getTime())) {
           form.setValue("endDate", end.toISOString().split('T')[0]);
         }
@@ -181,32 +178,36 @@ export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
     });
   };
 
-  const QuantityInput = ({ value, onChange, min = 1, label }: { value: number, onChange: (v: number) => void, min?: number, label?: string }) => (
-    <div className="flex flex-col gap-2">
-      {label && <span className="text-sm font-medium text-muted-foreground">{label}</span>}
-      <div className="flex items-center bg-muted/30 rounded-xl p-1 w-fit border border-border">
-        <Button 
-          type="button" 
-          variant="ghost" 
-          size="icon" 
-          className="h-10 w-10 rounded-lg hover:bg-white"
-          onClick={() => onChange(Math.max(min, value - 1))}
-        >
-          <Minus className="h-4 w-4" />
-        </Button>
-        <div className="w-14 text-center font-bold text-lg">{value}</div>
-        <Button 
-          type="button" 
-          variant="ghost" 
-          size="icon" 
-          className="h-10 w-10 rounded-lg hover:bg-white"
-          onClick={() => onChange(value + 1)}
-        >
-          <Plus className="h-4 w-4" />
-        </Button>
+  const QuantityInput = ({ value, onChange, min = 1, label }: { value: any, onChange: (v: number) => void, min?: number, label?: string }) => {
+    const numValue = Number(value) || 1;
+    
+    return (
+      <div className="flex flex-col gap-2">
+        {label && <span className="text-sm font-medium text-muted-foreground">{label}</span>}
+        <div className="flex items-center bg-muted/30 rounded-xl p-1 w-fit border border-border">
+          <Button 
+            type="button" 
+            variant="ghost" 
+            size="icon" 
+            className="h-10 w-10 rounded-lg hover:bg-white"
+            onClick={() => onChange(Math.max(min, numValue - 1))}
+          >
+            <Minus className="h-4 w-4" />
+          </Button>
+          <div className="w-14 text-center font-bold text-lg">{numValue}</div>
+          <Button 
+            type="button" 
+            variant="ghost" 
+            size="icon" 
+            className="h-10 w-10 rounded-lg hover:bg-white"
+            onClick={() => onChange(numValue + 1)}
+          >
+            <Plus className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-12">
@@ -312,6 +313,7 @@ export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
 
                   {dateInputType === "range" ? (
                     <FormField
+                      key="endDateField"
                       control={form.control}
                       name="endDate"
                       render={({ field }) => (
@@ -326,6 +328,7 @@ export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
                     />
                   ) : (
                     <FormField
+                      key="durationDaysField"
                       control={form.control}
                       name="durationDays"
                       render={({ field }) => (
