@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from "react";
@@ -12,10 +13,8 @@ import {
   Hotel, 
   Clock, 
   CheckCircle2, 
-  MoreHorizontal, 
   Download, 
   Share2, 
-  Plus, 
   DollarSign, 
   ChevronRight,
   Sparkles,
@@ -32,19 +31,34 @@ import {
   PieChart, 
   Pie, 
   Cell, 
-  ResponsiveContainer, 
   Legend, 
-  Tooltip as ChartTooltip 
 } from "recharts";
 import { 
   ChartContainer, 
-  ChartTooltipContent 
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig
 } from "@/components/ui/chart";
 
 interface ItineraryDisplayProps {
   itinerary: GenerateItineraryOutput;
   onNewTrip: () => void;
 }
+
+const chartConfig = {
+  activities: {
+    label: "Activities",
+    color: "hsl(var(--chart-1))",
+  },
+  meals: {
+    label: "Meals",
+    color: "hsl(var(--chart-2))",
+  },
+  accommodations: {
+    label: "Accommodations",
+    color: "hsl(var(--chart-3))",
+  },
+} satisfies ChartConfig;
 
 export function ItineraryDisplay({ itinerary, onNewTrip }: ItineraryDisplayProps) {
   const [activeDay, setActiveDay] = useState("1");
@@ -54,19 +68,24 @@ export function ItineraryDisplay({ itinerary, onNewTrip }: ItineraryDisplayProps
 
   // Prepare chart data
   const chartData = [
-    { name: 'Activities', value: currentItinerary.itinerary.reduce((acc, day) => acc + day.activities.reduce((a, act) => a + act.estimatedCost, 0), 0) },
-    { name: 'Meals', value: currentItinerary.itinerary.reduce((acc, day) => acc + day.meals.reduce((a, m) => a + m.estimatedCost, 0), 0) },
-    { name: 'Accommodations', value: currentItinerary.accommodationSuggestions.reduce((acc, accm) => acc + (accm.estimatedCostPerNight * currentItinerary.itinerary.length), 0) },
+    { 
+      name: 'activities', 
+      value: currentItinerary.itinerary.reduce((acc, day) => acc + day.activities.reduce((a, act) => a + act.estimatedCost, 0), 0),
+      fill: "var(--color-activities)"
+    },
+    { 
+      name: 'meals', 
+      value: currentItinerary.itinerary.reduce((acc, day) => acc + day.meals.reduce((a, m) => a + m.estimatedCost, 0), 0),
+      fill: "var(--color-meals)"
+    },
+    { 
+      name: 'accommodations', 
+      value: currentItinerary.accommodationSuggestions.reduce((acc, accm) => acc + (accm.estimatedCostPerNight * currentItinerary.itinerary.length), 0),
+      fill: "var(--color-accommodations)"
+    },
   ];
 
-  const COLORS = ['#E92063', '#F472B6', '#FBCFE8'];
-
   const handleRefine = (newItineraryText: string) => {
-    // Note: The Genkit flow returns a string for refinement. 
-    // For a real app, we'd need to re-parse or handle this properly.
-    // In this UI demo, we'll simulate the update if needed or just show the string.
-    // Since our prompt returns a string "refinedItinerary", let's just toast for now 
-    // or try to show it differently.
     console.log("Refined Itinerary Received", newItineraryText);
   };
 
@@ -119,7 +138,7 @@ export function ItineraryDisplay({ itinerary, onNewTrip }: ItineraryDisplayProps
                     <Sparkles className="h-6 w-6 text-primary" />
                   </div>
                   <div>
-                    <h2 className="text-2xl font-bold font-headline text-primary-foreground drop-shadow-sm brightness-0 contrast-200">Trip Overview</h2>
+                    <h2 className="text-2xl font-bold font-headline text-[#1A1F36]">Trip Overview</h2>
                   </div>
                 </div>
               </div>
@@ -239,27 +258,26 @@ export function ItineraryDisplay({ itinerary, onNewTrip }: ItineraryDisplayProps
                 <CardDescription>Estimated for {itinerary.itinerary.length} days</CardDescription>
               </CardHeader>
               <CardContent className="p-0 flex flex-col items-center">
-                <div className="h-64 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={chartData}
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={60}
-                        outerRadius={80}
-                        paddingAngle={5}
-                        dataKey="value"
-                      >
-                        {chartData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                        ))}
-                      </Pie>
-                      <ChartTooltip content={<ChartTooltipContent />} />
-                      <Legend verticalAlign="bottom" height={36}/>
-                    </PieChart>
-                  </ResponsiveContainer>
-                </div>
+                <ChartContainer config={chartConfig} className="h-64 w-full">
+                  <PieChart>
+                    <Pie
+                      data={chartData}
+                      dataKey="value"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={60}
+                      outerRadius={80}
+                      paddingAngle={5}
+                    >
+                      {chartData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.fill} />
+                      ))}
+                    </Pie>
+                    <ChartTooltip content={<ChartTooltipContent />} />
+                    <Legend verticalAlign="bottom" height={36}/>
+                  </PieChart>
+                </ChartContainer>
                 <div className="p-6 w-full space-y-3">
                   <div className="flex justify-between items-center text-sm">
                     <span className="text-muted-foreground font-medium">Daily Average</span>
