@@ -82,7 +82,7 @@ export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
     resolver: zodResolver(formSchema),
     defaultValues: {
       destination: "",
-      startDate: "", // Initialize empty to avoid hydration mismatch
+      startDate: "", 
       endDate: "",
       budget: "medium",
       customBudgetValue: "",
@@ -92,24 +92,32 @@ export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
     },
   });
 
-  // Set initial date on mount
+  // Set initial date on mount to avoid hydration mismatch
   useEffect(() => {
     const today = new Date().toISOString().split('T')[0];
     form.setValue("startDate", today);
+    // Also set a default end date for initial range mode
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    form.setValue("endDate", tomorrow.toISOString().split('T')[0]);
   }, [form]);
 
   const watchedStartDate = form.watch("startDate");
   const watchedDurationDays = form.watch("durationDays");
 
   useEffect(() => {
-    if (dateInputType === "duration" && watchedStartDate && watchedDurationDays) {
+    if (dateInputType === "duration" && watchedStartDate && typeof watchedDurationDays === 'number') {
       const start = new Date(watchedStartDate);
       
-      // Check if the date is valid before proceeding
+      // Check if the starting date is valid
       if (!isNaN(start.getTime())) {
         const end = new Date(start);
         end.setDate(start.getDate() + watchedDurationDays);
-        form.setValue("endDate", end.toISOString().split('T')[0]);
+        
+        // Final check before formatting to avoid RangeError
+        if (!isNaN(end.getTime())) {
+          form.setValue("endDate", end.toISOString().split('T')[0]);
+        }
       }
     }
   }, [dateInputType, watchedStartDate, watchedDurationDays, form]);
