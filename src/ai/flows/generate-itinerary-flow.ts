@@ -18,6 +18,7 @@ const GenerateItineraryInputSchema = z.object({
   budget: z.string().describe('The user\'s budget preference for the trip (e.g., "low", "medium", "high", "luxury" or a specific amount like "2000 USD").'),
   numberOfTravelers: z.number().int().min(1).describe('The number of people traveling.'),
   travelStyles: z.array(z.string()).describe('A list of preferred travel styles (e.g., "adventure", "relaxing", "cultural", "foodie", "historical").'),
+  durationDays: z.number().optional().describe('Total number of days for the trip.'),
 });
 export type GenerateItineraryInput = z.infer<typeof GenerateItineraryInputSchema>;
 

@@ -92,17 +92,19 @@ export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
     },
   });
 
+  const watchedStartDate = form.watch("startDate");
+  const watchedDurationDays = form.watch("durationDays");
+
   useEffect(() => {
-    if (dateInputType === "duration") {
-      const start = form.getValues("startDate");
-      const duration = form.getValues("durationDays");
-      if (start && duration) {
-        const endDate = new Date(start);
-        endDate.setDate(endDate.getDate() + duration);
-        form.setValue("endDate", endDate.toISOString().split('T')[0]);
-      }
+    if (dateInputType === "duration" && watchedStartDate && watchedDurationDays) {
+      const start = new Date(watchedStartDate);
+      const end = new Date(start);
+      // We add the duration - 1 because a 1-day trip ends on the same day usually, 
+      // or duration if we consider full days. Let's use duration as "nights + 1".
+      end.setDate(start.getDate() + watchedDurationDays);
+      form.setValue("endDate", end.toISOString().split('T')[0]);
     }
-  }, [dateInputType, form.watch("startDate"), form.watch("durationDays")]);
+  }, [dateInputType, watchedStartDate, watchedDurationDays, form]);
 
   const toggleStyle = (style: string) => {
     const current = form.getValues("travelStyles");
