@@ -34,7 +34,7 @@ import {
   Plus,
   Minus,
   CalendarDays,
-  Clock
+  Coins
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -50,7 +50,8 @@ const formSchema = z.object({
   destination: z.string().min(2, "Destination is required"),
   startDate: z.string().min(1, "Start date is required"),
   endDate: z.string().min(1, "End date is required"),
-  budget: z.enum(['low', 'medium', 'high', 'luxury']),
+  budget: z.string(),
+  customBudgetValue: z.string().optional(),
   numberOfTravelers: z.coerce.number().min(1, "At least 1 traveler required"),
   travelStyles: z.array(z.string()).min(1, "Select at least one travel style"),
   durationDays: z.number().min(1).default(1),
@@ -84,6 +85,7 @@ export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
       startDate: new Date().toISOString().split('T')[0],
       endDate: "",
       budget: "medium",
+      customBudgetValue: "",
       numberOfTravelers: 1,
       travelStyles: [],
       durationDays: 1,
@@ -153,6 +155,14 @@ export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
     setSuggestions([]);
   };
 
+  const handleFormSubmit = (data: FormValues) => {
+    const finalBudget = data.budget === "custom" ? data.customBudgetValue : data.budget;
+    onSubmit({
+      ...data,
+      budget: finalBudget,
+    });
+  };
+
   const QuantityInput = ({ value, onChange, min = 1, label }: { value: number, onChange: (v: number) => void, min?: number, label?: string }) => (
     <div className="flex flex-col gap-2">
       {label && <span className="text-sm font-medium text-muted-foreground">{label}</span>}
@@ -197,7 +207,7 @@ export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
       </div>
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+        <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-8">
           <Card className="border-none shadow-xl shadow-primary/5 bg-white overflow-hidden">
             <CardContent className="p-8 space-y-8">
               <FormField
@@ -340,32 +350,58 @@ export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
                   )}
                 />
 
-                <FormField
-                  control={form.control}
-                  name="budget"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="flex items-center gap-2">
-                        <Wallet className="h-4 w-4 text-primary" />
-                        Budget Range
-                      </FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                          <SelectTrigger className="h-12 rounded-xl bg-white border-2">
-                            <SelectValue placeholder="Select budget" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent className="rounded-xl">
-                          <SelectItem value="low">Economic (Low)</SelectItem>
-                          <SelectItem value="medium">Standard (Medium)</SelectItem>
-                          <SelectItem value="high">Premium (High)</SelectItem>
-                          <SelectItem value="luxury">Luxury</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
+                <div className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="budget"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="flex items-center gap-2">
+                          <Wallet className="h-4 w-4 text-primary" />
+                          Budget Range
+                        </FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger className="h-12 rounded-xl bg-white border-2">
+                              <SelectValue placeholder="Select budget" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent className="rounded-xl">
+                            <SelectItem value="low">Economic (Low)</SelectItem>
+                            <SelectItem value="medium">Standard (Medium)</SelectItem>
+                            <SelectItem value="high">Premium (High)</SelectItem>
+                            <SelectItem value="luxury">Luxury</SelectItem>
+                            <SelectItem value="custom">Custom Amount</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  {form.watch("budget") === "custom" && (
+                    <FormField
+                      control={form.control}
+                      name="customBudgetValue"
+                      render={({ field }) => (
+                        <FormItem className="animate-in fade-in slide-in-from-top-2 duration-300">
+                          <FormLabel className="text-xs text-muted-foreground uppercase font-bold tracking-wider flex items-center gap-1">
+                            <Coins className="h-3 w-3" />
+                            Enter Custom Budget
+                          </FormLabel>
+                          <FormControl>
+                            <Input 
+                              placeholder="e.g. 5000 USD, 3000 EUR..." 
+                              className="h-12 rounded-xl border-2"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                   )}
-                />
+                </div>
               </div>
 
               <FormField

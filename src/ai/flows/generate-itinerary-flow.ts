@@ -15,7 +15,7 @@ const GenerateItineraryInputSchema = z.object({
   destination: z.string().describe('The desired travel destination (e.g., "Paris, France").'),
   startDate: z.string().describe('The start date of the trip in YYYY-MM-DD format.'),
   endDate: z.string().describe('The end date of the trip in YYYY-MM-DD format.'),
-  budget: z.enum(['low', 'medium', 'high', 'luxury']).describe('The user\'s budget preference for the trip.'),
+  budget: z.string().describe('The user\'s budget preference for the trip (e.g., "low", "medium", "high", "luxury" or a specific amount like "2000 USD").'),
   numberOfTravelers: z.number().int().min(1).describe('The number of people traveling.'),
   travelStyles: z.array(z.string()).describe('A list of preferred travel styles (e.g., "adventure", "relaxing", "cultural", "foodie", "historical").'),
 });
