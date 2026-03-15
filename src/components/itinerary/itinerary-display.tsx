@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from "react";
@@ -15,11 +14,12 @@ import {
   CheckCircle2, 
   Download, 
   Share2, 
-  DollarSign, 
   ChevronRight,
   Sparkles,
   ArrowRight,
-  Info
+  Info,
+  Map as MapIcon,
+  Navigation
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -65,6 +65,7 @@ export function ItineraryDisplay({ itinerary, onNewTrip }: ItineraryDisplayProps
   const [refinedItinerary, setRefinedItinerary] = useState<GenerateItineraryOutput | null>(null);
 
   const currentItinerary = refinedItinerary || itinerary;
+  const { symbol, code } = currentItinerary.currency;
 
   // Prepare chart data
   const chartData = [
@@ -93,6 +94,12 @@ export function ItineraryDisplay({ itinerary, onNewTrip }: ItineraryDisplayProps
     window.print();
   };
 
+  // Flatten all locations for the map view
+  const allLocations = [
+    ...currentItinerary.accommodationSuggestions.map(a => ({ name: a.name, type: 'accommodation', coords: a.coordinates })),
+    ...currentItinerary.itinerary.flatMap(d => d.activities.map(a => ({ name: a.location, type: 'activity', coords: a.coordinates })))
+  ].filter(l => l.coords);
+
   return (
     <div className="min-h-screen bg-background pb-20">
       {/* Header */}
@@ -113,10 +120,6 @@ export function ItineraryDisplay({ itinerary, onNewTrip }: ItineraryDisplayProps
             <Button variant="outline" size="sm" onClick={handleExportPDF} className="rounded-full">
               <Download className="h-4 w-4 mr-2" />
               PDF
-            </Button>
-            <Button variant="outline" size="sm" className="rounded-full hidden sm:flex">
-              <Calendar className="h-4 w-4 mr-2" />
-              Google Cal
             </Button>
             <Button variant="outline" size="sm" className="rounded-full">
               <Share2 className="h-4 w-4" />
@@ -152,8 +155,8 @@ export function ItineraryDisplay({ itinerary, onNewTrip }: ItineraryDisplayProps
                     {currentItinerary.itinerary.length} Days
                   </Badge>
                   <Badge variant="secondary" className="px-4 py-2 rounded-xl bg-primary/5 text-primary border-none">
-                    <DollarSign className="h-3 w-3 mr-1" />
-                    {currentItinerary.totalEstimatedCost} Total Est.
+                    <span className="font-bold mr-1">{symbol}</span>
+                    {currentItinerary.totalEstimatedCost.toLocaleString()} {code}
                   </Badge>
                   <Badge variant="secondary" className="px-4 py-2 rounded-xl bg-primary/5 text-primary border-none">
                     <MapPin className="h-3 w-3 mr-2" />
@@ -213,7 +216,7 @@ export function ItineraryDisplay({ itinerary, onNewTrip }: ItineraryDisplayProps
                             </div>
                             <div className="p-6 md:w-1/4 bg-muted/30 flex flex-col items-center justify-center text-center">
                               <span className="text-xs text-muted-foreground font-bold uppercase tracking-wider mb-1">Cost Est.</span>
-                              <span className="text-2xl font-black text-foreground">${activity.estimatedCost}</span>
+                              <span className="text-2xl font-black text-foreground">{symbol}{activity.estimatedCost.toLocaleString()}</span>
                             </div>
                           </div>
                         </Card>
@@ -234,7 +237,7 @@ export function ItineraryDisplay({ itinerary, onNewTrip }: ItineraryDisplayProps
                             <Badge className="bg-primary/10 text-primary border-none text-[10px] uppercase font-bold tracking-tighter">
                               {meal.type}
                             </Badge>
-                            <span className="text-sm font-bold text-foreground">${meal.estimatedCost}</span>
+                            <span className="text-sm font-bold text-foreground">{symbol}{meal.estimatedCost.toLocaleString()}</span>
                           </div>
                           <p className="text-sm font-medium leading-tight">{meal.description}</p>
                         </Card>
@@ -244,6 +247,50 @@ export function ItineraryDisplay({ itinerary, onNewTrip }: ItineraryDisplayProps
                 </TabsContent>
               ))}
             </Tabs>
+
+            {/* Trip Map Section */}
+            <Card className="border-none shadow-xl shadow-primary/5 bg-white rounded-3xl overflow-hidden mt-12">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <MapIcon className="h-5 w-5 text-primary" />
+                  Route Map
+                </CardTitle>
+                <CardDescription>Visualize your journey across the destination</CardDescription>
+              </CardHeader>
+              <CardContent className="p-0">
+                <div className="h-[400px] w-full bg-muted/10 relative flex items-center justify-center overflow-hidden">
+                  {/* Visual representation of a map legend/pins since we don't have a map library */}
+                  <div className="absolute inset-0 bg-grid-pattern opacity-10" />
+                  <div className="z-10 bg-white/90 backdrop-blur-sm p-8 rounded-3xl border shadow-2xl max-w-md w-full">
+                    <h5 className="font-bold mb-4 flex items-center gap-2">
+                      <Navigation className="h-4 w-4 text-primary" />
+                      Key Locations ({allLocations.length})
+                    </h5>
+                    <div className="space-y-4 max-h-60 overflow-y-auto pr-2 custom-scrollbar">
+                      {allLocations.map((loc, i) => (
+                        <div key={i} className="flex items-center justify-between text-sm">
+                          <div className="flex items-center gap-3">
+                            <div className={cn(
+                              "h-8 w-8 rounded-full flex items-center justify-center shrink-0 shadow-sm",
+                              loc.type === 'accommodation' ? "bg-primary text-white" : "bg-muted text-muted-foreground"
+                            )}>
+                              {loc.type === 'accommodation' ? <Hotel className="h-4 w-4" /> : <MapPin className="h-4 w-4" />}
+                            </div>
+                            <span className="font-medium line-clamp-1">{loc.name}</span>
+                          </div>
+                          <span className="text-[10px] font-mono text-muted-foreground whitespace-nowrap bg-muted/30 px-2 py-1 rounded-md">
+                            {loc.coords?.lat.toFixed(3)}, {loc.coords?.lng.toFixed(3)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-6 p-4 rounded-2xl bg-primary/5 border border-primary/10 text-xs text-center font-medium">
+                      In a live app, this area would render a full interactive Google or Mapbox map using the coordinates provided.
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
           </div>
 
           {/* Sidebar (Budget & Tips) */}
@@ -252,10 +299,10 @@ export function ItineraryDisplay({ itinerary, onNewTrip }: ItineraryDisplayProps
             <Card className="border-none shadow-xl shadow-primary/5 bg-white rounded-3xl overflow-hidden">
               <CardHeader className="pb-2">
                 <CardTitle className="text-lg font-bold flex items-center gap-2">
-                  <DollarSign className="h-5 w-5 text-primary" />
-                  Budget Breakdown
+                  <span className="font-bold text-primary">{symbol}</span>
+                  Budget Breakdown ({code})
                 </CardTitle>
-                <CardDescription>Estimated for {itinerary.itinerary.length} days</CardDescription>
+                <CardDescription>Estimated for {currentItinerary.itinerary.length} days</CardDescription>
               </CardHeader>
               <CardContent className="p-0 flex flex-col items-center">
                 <ChartContainer config={chartConfig} className="h-64 w-full">
@@ -281,12 +328,12 @@ export function ItineraryDisplay({ itinerary, onNewTrip }: ItineraryDisplayProps
                 <div className="p-6 w-full space-y-3">
                   <div className="flex justify-between items-center text-sm">
                     <span className="text-muted-foreground font-medium">Daily Average</span>
-                    <span className="font-bold">${Math.round(currentItinerary.totalEstimatedCost / currentItinerary.itinerary.length)}</span>
+                    <span className="font-bold">{symbol}{Math.round(currentItinerary.totalEstimatedCost / currentItinerary.itinerary.length).toLocaleString()}</span>
                   </div>
                   <Separator />
                   <div className="flex justify-between items-center">
                     <span className="font-bold">Total Estimated</span>
-                    <span className="text-xl font-black text-primary">${currentItinerary.totalEstimatedCost}</span>
+                    <span className="text-xl font-black text-primary">{symbol}{currentItinerary.totalEstimatedCost.toLocaleString()}</span>
                   </div>
                 </div>
               </CardContent>
@@ -310,7 +357,7 @@ export function ItineraryDisplay({ itinerary, onNewTrip }: ItineraryDisplayProps
                       </p>
                       <div className="flex justify-between items-center">
                         <Badge variant="outline" className="text-[10px] uppercase font-bold">{acc.type}</Badge>
-                        <span className="text-sm font-bold">${acc.estimatedCostPerNight}<span className="text-[10px] font-medium">/night</span></span>
+                        <span className="text-sm font-bold">{symbol}{acc.estimatedCostPerNight.toLocaleString()}<span className="text-[10px] font-medium">/night</span></span>
                       </div>
                     </div>
                     {acc.bookingLink && (
