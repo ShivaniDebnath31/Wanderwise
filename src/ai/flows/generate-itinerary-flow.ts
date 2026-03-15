@@ -37,7 +37,10 @@ const ItineraryActivitySchema = z.object({
 
 const ItineraryMealSchema = z.object({
   type: z.enum(['Breakfast', 'Lunch', 'Dinner', 'Snack']).describe('Type of meal.'),
-  description: z.string().describe('Description of the meal and suggested restaurant/cuisine.'),
+  restaurantName: z.string().describe('Name of a specific suggested restaurant or food place.'),
+  description: z.string().describe('General description of the dining experience.'),
+  mustTryFood: z.string().describe('A specific dish or item that is a "must-try" at this location.'),
+  culturalContext: z.string().describe('Brief info about the cultural significance or typical cuisine of this food/place.'),
   estimatedCost: z.number().describe('Estimated cost for this meal in local currency.'),
 });
 
@@ -100,7 +103,8 @@ Strictly follow these guidelines:
 8.  **Output Format**: The response MUST be a JSON object conforming to the provided schema.
 9.  **Cost Estimates**: Provide realistic estimated costs in LOCAL CURRENCY for activities, meals, and accommodations.
 10. **Accommodation**: Provide at least one specific accommodation suggestion with coordinates.
-11. **Smart Travel Info**: Research and provide accurate local weather, packing lists, cultural etiquette, and emergency contact numbers for the destination.
+11. **Culinary Stops**: For every meal (Breakfast, Lunch, Dinner), you MUST suggest a specific restaurant or local food spot (restaurantName), describe why it's great (description), identify a specific "must-try" dish (mustTryFood), and explain the cultural context or typical cuisine of that place (culturalContext).
+12. **Smart Travel Info**: Research and provide accurate local weather, packing lists, cultural etiquette, and emergency contact numbers for the destination.
 
 Generate the personalized itinerary now.`,
 });

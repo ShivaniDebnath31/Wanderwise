@@ -22,7 +22,8 @@ import {
   Navigation,
   CloudSun,
   ShieldCheck,
-  Briefcase
+  Briefcase,
+  Star
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -218,7 +219,7 @@ export function ItineraryDisplay({ itinerary, onNewTrip }: ItineraryDisplayProps
                                 ))}
                               </div>
                             </div>
-                            <div className="p-6 md:w-1/4 bg-[#F8F9FC] flex flex-col items-center justify-center text-center">
+                            <div className="p-6 md:w-1/4 bg-[#F8F9FC] flex flex-col items-center justify-center text-center border-t md:border-t-0 md:border-l border-muted">
                               <span className="text-[10px] text-[#697386] font-bold uppercase tracking-widest mb-1">Est. Cost</span>
                               <span className="text-2xl font-black text-[#1A1F36]">{symbol}{activity.estimatedCost.toLocaleString()}</span>
                             </div>
@@ -234,16 +235,48 @@ export function ItineraryDisplay({ itinerary, onNewTrip }: ItineraryDisplayProps
                       <Utensils className="h-5 w-5 text-[#E91E63]" />
                       Culinary Stops
                     </h4>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 gap-6">
                       {day.meals.map((meal, mIdx) => (
-                        <Card key={mIdx} className="border-none shadow-sm rounded-2xl bg-white p-5 hover:shadow-md transition-shadow">
-                          <div className="flex items-center justify-between mb-3">
-                            <Badge className="bg-[#E91E63]/10 text-[#E91E63] border-none text-[10px] uppercase font-bold tracking-widest px-2">
-                              {meal.type}
-                            </Badge>
-                            <span className="text-sm font-bold text-[#1A1F36]">{symbol}{meal.estimatedCost.toLocaleString()}</span>
+                        <Card key={mIdx} className="border-none shadow-sm rounded-3xl bg-white p-6 hover:shadow-md transition-shadow relative overflow-hidden">
+                           <div className="absolute top-0 right-0 w-32 h-32 bg-[#E91E63]/5 rounded-bl-full -mr-10 -mt-10" />
+                          <div className="flex flex-col md:flex-row gap-6 relative z-10">
+                            <div className="flex-1 space-y-4">
+                              <div className="flex items-center justify-between">
+                                <Badge className="bg-[#E91E63]/10 text-[#E91E63] border-none text-[10px] uppercase font-bold tracking-widest px-2">
+                                  {meal.type}
+                                </Badge>
+                                <div className="flex items-center gap-1 text-[#E91E63]">
+                                  <Star className="h-3 w-3 fill-[#E91E63]" />
+                                  <span className="text-[10px] font-bold uppercase tracking-tighter">AI Recommended</span>
+                                </div>
+                              </div>
+                              
+                              <div>
+                                <h5 className="text-xl font-bold text-[#1A1F36] flex items-center gap-2">
+                                  {meal.restaurantName}
+                                </h5>
+                                <p className="text-sm text-[#697386] leading-relaxed mt-1">
+                                  {meal.description}
+                                </p>
+                              </div>
+
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="p-3 bg-muted/30 rounded-2xl">
+                                  <span className="text-[10px] font-bold text-[#E91E63] uppercase tracking-widest block mb-1">Must Try</span>
+                                  <p className="text-sm font-bold text-[#1A1F36]">{meal.mustTryFood}</p>
+                                </div>
+                                <div className="p-3 bg-[#E91E63]/5 rounded-2xl">
+                                  <span className="text-[10px] font-bold text-[#E91E63] uppercase tracking-widest block mb-1">Cultural Note</span>
+                                  <p className="text-xs text-[#697386]">{meal.culturalContext}</p>
+                                </div>
+                              </div>
+                            </div>
+                            
+                            <div className="md:w-32 flex flex-col items-center justify-center text-center bg-muted/30 rounded-2xl p-4">
+                               <span className="text-[10px] text-[#697386] font-bold uppercase tracking-widest mb-1">Approx.</span>
+                               <span className="text-xl font-black text-[#1A1F36]">{symbol}{meal.estimatedCost.toLocaleString()}</span>
+                            </div>
                           </div>
-                          <p className="text-sm font-medium leading-relaxed text-[#697386]">{meal.description}</p>
                         </Card>
                       ))}
                     </div>
@@ -252,7 +285,50 @@ export function ItineraryDisplay({ itinerary, onNewTrip }: ItineraryDisplayProps
               ))}
             </Tabs>
 
-            {/* Smart Travel Info Section - New Grid Layout */}
+            {/* Trip Map Section */}
+            <Card className="border-none shadow-xl shadow-pink-500/5 bg-white rounded-3xl overflow-hidden mt-16">
+              <CardHeader className="p-8">
+                <CardTitle className="flex items-center gap-2 text-[#1A1F36]">
+                  <MapIcon className="h-6 w-6 text-[#E91E63]" />
+                  Route Map
+                </CardTitle>
+                <CardDescription className="text-[#697386]">Visualize your journey across the destination</CardDescription>
+              </CardHeader>
+              <CardContent className="p-0">
+                <div className="h-[450px] w-full bg-[#F8F9FC] relative flex items-center justify-center overflow-hidden">
+                  <div className="absolute inset-0 bg-grid-pattern opacity-10" />
+                  <div className="z-10 bg-white/95 backdrop-blur-md p-8 rounded-3xl border border-[#E91E63]/10 shadow-2xl max-w-md w-full mx-4">
+                    <h5 className="font-bold mb-6 flex items-center gap-2 text-[#1A1F36]">
+                      <Navigation className="h-4 w-4 text-[#E91E63]" />
+                      Key Locations ({allLocations.length})
+                    </h5>
+                    <div className="space-y-4 max-h-64 overflow-y-auto pr-2 custom-scrollbar">
+                      {allLocations.map((loc, i) => (
+                        <div key={i} className="flex items-center justify-between text-sm py-2 border-b border-muted last:border-0">
+                          <div className="flex items-center gap-3">
+                            <div className={cn(
+                              "h-8 w-8 rounded-full flex items-center justify-center shrink-0 shadow-sm transition-transform hover:scale-110",
+                              loc.type === 'accommodation' ? "bg-[#E91E63] text-white" : "bg-[#F8F9FC] text-[#697386] border border-muted"
+                            )}>
+                              {loc.type === 'accommodation' ? <Hotel className="h-4 w-4" /> : <MapPin className="h-4 w-4" />}
+                            </div>
+                            <span className="font-bold text-[#1A1F36] line-clamp-1">{loc.name}</span>
+                          </div>
+                          <span className="text-[10px] font-mono text-[#697386] whitespace-nowrap bg-[#F8F9FC] px-2 py-1 rounded-md border border-muted">
+                            {loc.coords?.lat.toFixed(3)}, {loc.coords?.lng.toFixed(3)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-8 p-4 rounded-2xl bg-[#E91E63]/5 border border-[#E91E63]/10 text-[10px] text-center font-bold text-[#E91E63] uppercase tracking-widest">
+                      Interactive Maps Integration Coming Soon
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Smart Travel Info Section - Final Section */}
             <div className="mt-16 space-y-8">
               <div className="flex items-center gap-3">
                 <div className="p-2 bg-[#E91E63]/10 rounded-xl">
@@ -328,49 +404,6 @@ export function ItineraryDisplay({ itinerary, onNewTrip }: ItineraryDisplayProps
                 </Card>
               </div>
             </div>
-
-            {/* Trip Map Section */}
-            <Card className="border-none shadow-xl shadow-pink-500/5 bg-white rounded-3xl overflow-hidden mt-16">
-              <CardHeader className="p-8">
-                <CardTitle className="flex items-center gap-2 text-[#1A1F36]">
-                  <MapIcon className="h-6 w-6 text-[#E91E63]" />
-                  Route Map
-                </CardTitle>
-                <CardDescription className="text-[#697386]">Visualize your journey across the destination</CardDescription>
-              </CardHeader>
-              <CardContent className="p-0">
-                <div className="h-[450px] w-full bg-[#F8F9FC] relative flex items-center justify-center overflow-hidden">
-                  <div className="absolute inset-0 bg-grid-pattern opacity-10" />
-                  <div className="z-10 bg-white/95 backdrop-blur-md p-8 rounded-3xl border border-[#E91E63]/10 shadow-2xl max-w-md w-full mx-4">
-                    <h5 className="font-bold mb-6 flex items-center gap-2 text-[#1A1F36]">
-                      <Navigation className="h-4 w-4 text-[#E91E63]" />
-                      Key Locations ({allLocations.length})
-                    </h5>
-                    <div className="space-y-4 max-h-64 overflow-y-auto pr-2 custom-scrollbar">
-                      {allLocations.map((loc, i) => (
-                        <div key={i} className="flex items-center justify-between text-sm py-2 border-b border-muted last:border-0">
-                          <div className="flex items-center gap-3">
-                            <div className={cn(
-                              "h-8 w-8 rounded-full flex items-center justify-center shrink-0 shadow-sm transition-transform hover:scale-110",
-                              loc.type === 'accommodation' ? "bg-[#E91E63] text-white" : "bg-[#F8F9FC] text-[#697386] border border-muted"
-                            )}>
-                              {loc.type === 'accommodation' ? <Hotel className="h-4 w-4" /> : <MapPin className="h-4 w-4" />}
-                            </div>
-                            <span className="font-bold text-[#1A1F36] line-clamp-1">{loc.name}</span>
-                          </div>
-                          <span className="text-[10px] font-mono text-[#697386] whitespace-nowrap bg-[#F8F9FC] px-2 py-1 rounded-md border border-muted">
-                            {loc.coords?.lat.toFixed(3)}, {loc.coords?.lng.toFixed(3)}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="mt-8 p-4 rounded-2xl bg-[#E91E63]/5 border border-[#E91E63]/10 text-[10px] text-center font-bold text-[#E91E63] uppercase tracking-widest">
-                      Interactive Maps Integration Coming Soon
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
           </div>
 
           {/* Sidebar (Budget & Accommodations) */}
