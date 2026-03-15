@@ -53,7 +53,7 @@ const formSchema = z.object({
   budget: z.enum(['low', 'medium', 'high', 'luxury']),
   numberOfTravelers: z.coerce.number().min(1, "At least 1 traveler required"),
   travelStyles: z.array(z.string()).min(1, "Select at least one travel style"),
-  durationDays: z.number().min(1).default(3),
+  durationDays: z.number().min(1).default(1),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -86,11 +86,10 @@ export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
       budget: "medium",
       numberOfTravelers: 1,
       travelStyles: [],
-      durationDays: 3,
+      durationDays: 1,
     },
   });
 
-  // Calculate endDate when duration or startDate changes
   useEffect(() => {
     if (dateInputType === "duration") {
       const start = form.getValues("startDate");
