@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -11,7 +11,6 @@ import {
   FormItem, 
   FormLabel, 
   FormMessage,
-  FormDescription
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -29,10 +28,13 @@ import {
   MapPin, 
   Compass, 
   Wallet,
-  Sparkles
+  Sparkles,
+  Loader2,
+  Search
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 const TRAVEL_STYLES = [
   "Adventure", "Relaxing", "Cultural", "Foodie", "Historical", 
@@ -55,7 +57,18 @@ interface ItineraryFormProps {
   onSubmit: (data: any) => void;
 }
 
+interface Suggestion {
+  display_name: string;
+  place_id: number;
+}
+
 export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const suggestionRef = useRef<HTMLDivElement>(null);
+  const debounceTimer = useRef<NodeJS.Timeout | null>(null);
+
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -75,6 +88,51 @@ export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
     } else {
       form.setValue("travelStyles", [...current, style]);
     }
+  };
+
+  // Close suggestions when clicking outside
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (suggestionRef.current && !suggestionRef.current.contains(event.target as Node)) {
+        setShowSuggestions(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handleDestinationChange = (value: string) => {
+    form.setValue("destination", value);
+    
+    if (debounceTimer.current) clearTimeout(debounceTimer.current);
+    
+    if (value.length < 3) {
+      setSuggestions([]);
+      setShowSuggestions(false);
+      return;
+    }
+
+    setIsSearching(true);
+    debounceTimer.current = setTimeout(async () => {
+      try {
+        const response = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(value)}&limit=5&addressdetails=1`
+        );
+        const data = await response.json();
+        setSuggestions(data);
+        setShowSuggestions(data.length > 0);
+      } catch (error) {
+        console.error("Failed to fetch suggestions:", error);
+      } finally {
+        setIsSearching(false);
+      }
+    }, 500);
+  };
+
+  const selectSuggestion = (suggestion: Suggestion) => {
+    form.setValue("destination", suggestion.display_name);
+    setShowSuggestions(false);
+    setSuggestions([]);
   };
 
   return (
@@ -97,23 +155,57 @@ export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
           <Card className="border-none shadow-xl shadow-primary/5 bg-white overflow-hidden">
             <CardContent className="p-8 space-y-8">
-              {/* Destination */}
+              {/* Destination with Autocomplete */}
               <FormField
                 control={form.control}
                 name="destination"
                 render={({ field }) => (
-                  <FormItem>
+                  <FormItem className="relative">
                     <FormLabel className="flex items-center gap-2">
                       <MapPin className="h-4 w-4 text-primary" />
                       Where are you going?
                     </FormLabel>
                     <FormControl>
-                      <Input 
-                        placeholder="e.g. Paris, France" 
-                        className="h-12 text-lg rounded-xl border-2 focus:border-primary/50 transition-all"
-                        {...field} 
-                      />
+                      <div className="relative">
+                        <Input 
+                          placeholder="e.g. Paris, Tokyo, New York..." 
+                          className="h-12 text-lg rounded-xl border-2 focus:border-primary/50 transition-all pr-10"
+                          {...field}
+                          onChange={(e) => handleDestinationChange(e.target.value)}
+                          onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
+                          autoComplete="off"
+                        />
+                        <div className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+                          {isSearching ? (
+                            <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                          ) : (
+                            <Search className="h-5 w-5" />
+                          )}
+                        </div>
+                      </div>
                     </FormControl>
+                    
+                    {/* Suggestions Dropdown */}
+                    {showSuggestions && (
+                      <Card 
+                        ref={suggestionRef}
+                        className="absolute z-50 w-full mt-2 shadow-2xl border border-primary/10 max-h-60 overflow-y-auto rounded-xl animate-in fade-in slide-in-from-top-2 duration-200"
+                      >
+                        <div className="p-1">
+                          {suggestions.map((suggestion) => (
+                            <button
+                              key={suggestion.place_id}
+                              type="button"
+                              className="w-full text-left px-4 py-3 text-sm hover:bg-primary/5 rounded-lg transition-colors flex items-start gap-3 border-b border-muted last:border-0"
+                              onClick={() => selectSuggestion(suggestion)}
+                            >
+                              <MapPin className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                              <span className="line-clamp-2">{suggestion.display_name}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </Card>
+                    )}
                     <FormMessage />
                   </FormItem>
                 )}
@@ -217,13 +309,12 @@ export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
                         <Badge
                           key={style}
                           variant={form.watch("travelStyles").includes(style) ? "default" : "outline"}
-                          className={`
-                            cursor-pointer px-4 py-2 rounded-full text-sm font-medium transition-all
-                            ${form.watch("travelStyles").includes(style) 
+                          className={cn(
+                            "cursor-pointer px-4 py-2 rounded-full text-sm font-medium transition-all",
+                            form.watch("travelStyles").includes(style) 
                               ? 'bg-primary hover:bg-primary/90' 
                               : 'hover:border-primary hover:text-primary'
-                            }
-                          `}
+                          )}
                           onClick={() => toggleStyle(style)}
                         >
                           {style}
