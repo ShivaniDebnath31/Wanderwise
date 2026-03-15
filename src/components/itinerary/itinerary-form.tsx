@@ -30,11 +30,16 @@ import {
   Wallet,
   Sparkles,
   Loader2,
-  Search
+  Search,
+  Plus,
+  Minus,
+  CalendarDays,
+  Clock
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const TRAVEL_STYLES = [
   "Adventure", "Relaxing", "Cultural", "Foodie", "Historical", 
@@ -48,6 +53,7 @@ const formSchema = z.object({
   budget: z.enum(['low', 'medium', 'high', 'luxury']),
   numberOfTravelers: z.coerce.number().min(1, "At least 1 traveler required"),
   travelStyles: z.array(z.string()).min(1, "Select at least one travel style"),
+  durationDays: z.number().min(1).default(3),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -66,6 +72,8 @@ export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [dateInputType, setDateInputType] = useState<"range" | "duration">("range");
+  
   const suggestionRef = useRef<HTMLDivElement>(null);
   const debounceTimer = useRef<NodeJS.Timeout | null>(null);
 
@@ -73,13 +81,27 @@ export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
     resolver: zodResolver(formSchema),
     defaultValues: {
       destination: "",
-      startDate: "",
+      startDate: new Date().toISOString().split('T')[0],
       endDate: "",
       budget: "medium",
       numberOfTravelers: 1,
       travelStyles: [],
+      durationDays: 3,
     },
   });
+
+  // Calculate endDate when duration or startDate changes
+  useEffect(() => {
+    if (dateInputType === "duration") {
+      const start = form.getValues("startDate");
+      const duration = form.getValues("durationDays");
+      if (start && duration) {
+        const endDate = new Date(start);
+        endDate.setDate(endDate.getDate() + duration);
+        form.setValue("endDate", endDate.toISOString().split('T')[0]);
+      }
+    }
+  }, [dateInputType, form.watch("startDate"), form.watch("durationDays")]);
 
   const toggleStyle = (style: string) => {
     const current = form.getValues("travelStyles");
@@ -90,7 +112,6 @@ export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
     }
   };
 
-  // Close suggestions when clicking outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (suggestionRef.current && !suggestionRef.current.contains(event.target as Node)) {
@@ -103,9 +124,7 @@ export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
 
   const handleDestinationChange = (value: string) => {
     form.setValue("destination", value);
-    
     if (debounceTimer.current) clearTimeout(debounceTimer.current);
-    
     if (value.length < 3) {
       setSuggestions([]);
       setShowSuggestions(false);
@@ -135,6 +154,33 @@ export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
     setSuggestions([]);
   };
 
+  const QuantityInput = ({ value, onChange, min = 1, label }: { value: number, onChange: (v: number) => void, min?: number, label?: string }) => (
+    <div className="flex flex-col gap-2">
+      {label && <span className="text-sm font-medium text-muted-foreground">{label}</span>}
+      <div className="flex items-center bg-muted/30 rounded-xl p-1 w-fit border border-border">
+        <Button 
+          type="button" 
+          variant="ghost" 
+          size="icon" 
+          className="h-10 w-10 rounded-lg hover:bg-white"
+          onClick={() => onChange(Math.max(min, value - 1))}
+        >
+          <Minus className="h-4 w-4" />
+        </Button>
+        <div className="w-14 text-center font-bold text-lg">{value}</div>
+        <Button 
+          type="button" 
+          variant="ghost" 
+          size="icon" 
+          className="h-10 w-10 rounded-lg hover:bg-white"
+          onClick={() => onChange(value + 1)}
+        >
+          <Plus className="h-4 w-4" />
+        </Button>
+      </div>
+    </div>
+  );
+
   return (
     <div className="max-w-3xl mx-auto px-4 py-12">
       <Button 
@@ -155,7 +201,6 @@ export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
           <Card className="border-none shadow-xl shadow-primary/5 bg-white overflow-hidden">
             <CardContent className="p-8 space-y-8">
-              {/* Destination with Autocomplete */}
               <FormField
                 control={form.control}
                 name="destination"
@@ -184,8 +229,6 @@ export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
                         </div>
                       </div>
                     </FormControl>
-                    
-                    {/* Suggestions Dropdown */}
                     {showSuggestions && (
                       <Card 
                         ref={suggestionRef}
@@ -211,38 +254,72 @@ export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
                 )}
               />
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Dates */}
-                <FormField
-                  control={form.control}
-                  name="startDate"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Departure Date</FormLabel>
-                      <FormControl>
-                        <Input type="date" className="h-12 rounded-xl" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <FormLabel className="flex items-center gap-2">
+                    <CalendarDays className="h-4 w-4 text-primary" />
+                    Trip Schedule
+                  </FormLabel>
+                  <Tabs value={dateInputType} onValueChange={(v: any) => setDateInputType(v)} className="w-auto">
+                    <TabsList className="grid w-full grid-cols-2 h-9 rounded-lg p-1 bg-muted/50 border border-border">
+                      <TabsTrigger value="range" className="rounded-md text-xs">Date Range</TabsTrigger>
+                      <TabsTrigger value="duration" className="rounded-md text-xs">Duration</TabsTrigger>
+                    </TabsList>
+                  </Tabs>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-6 rounded-2xl bg-muted/10 border-2 border-dashed border-muted">
+                  <FormField
+                    control={form.control}
+                    name="startDate"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs text-muted-foreground uppercase font-bold tracking-wider">Departure Date</FormLabel>
+                        <FormControl>
+                          <Input type="date" className="h-12 rounded-xl bg-white" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  {dateInputType === "range" ? (
+                    <FormField
+                      control={form.control}
+                      name="endDate"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs text-muted-foreground uppercase font-bold tracking-wider">Return Date</FormLabel>
+                          <FormControl>
+                            <Input type="date" className="h-12 rounded-xl bg-white" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  ) : (
+                    <FormField
+                      control={form.control}
+                      name="durationDays"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs text-muted-foreground uppercase font-bold tracking-wider">Number of Days</FormLabel>
+                          <FormControl>
+                            <QuantityInput 
+                              value={field.value} 
+                              onChange={field.onChange} 
+                              min={1} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                   )}
-                />
-                <FormField
-                  control={form.control}
-                  name="endDate"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Return Date</FormLabel>
-                      <FormControl>
-                        <Input type="date" className="h-12 rounded-xl" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Travelers */}
                 <FormField
                   control={form.control}
                   name="numberOfTravelers"
@@ -253,11 +330,10 @@ export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
                         Travelers
                       </FormLabel>
                       <FormControl>
-                        <Input 
-                          type="number" 
-                          min="1" 
-                          className="h-12 rounded-xl" 
-                          {...field} 
+                        <QuantityInput 
+                          value={field.value} 
+                          onChange={(val) => field.onChange(val)} 
+                          min={1} 
                         />
                       </FormControl>
                       <FormMessage />
@@ -265,7 +341,6 @@ export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
                   )}
                 />
 
-                {/* Budget */}
                 <FormField
                   control={form.control}
                   name="budget"
@@ -273,15 +348,15 @@ export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
                     <FormItem>
                       <FormLabel className="flex items-center gap-2">
                         <Wallet className="h-4 w-4 text-primary" />
-                        Budget
+                        Budget Range
                       </FormLabel>
                       <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl>
-                          <SelectTrigger className="h-12 rounded-xl">
+                          <SelectTrigger className="h-12 rounded-xl bg-white border-2">
                             <SelectValue placeholder="Select budget" />
                           </SelectTrigger>
                         </FormControl>
-                        <SelectContent>
+                        <SelectContent className="rounded-xl">
                           <SelectItem value="low">Economic (Low)</SelectItem>
                           <SelectItem value="medium">Standard (Medium)</SelectItem>
                           <SelectItem value="high">Premium (High)</SelectItem>
@@ -294,7 +369,6 @@ export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
                 />
               </div>
 
-              {/* Travel Styles */}
               <FormField
                 control={form.control}
                 name="travelStyles"
@@ -312,7 +386,7 @@ export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
                           className={cn(
                             "cursor-pointer px-4 py-2 rounded-full text-sm font-medium transition-all",
                             form.watch("travelStyles").includes(style) 
-                              ? 'bg-primary hover:bg-primary/90' 
+                              ? 'bg-primary hover:bg-primary/90 scale-105 shadow-md' 
                               : 'hover:border-primary hover:text-primary'
                           )}
                           onClick={() => toggleStyle(style)}
@@ -330,7 +404,7 @@ export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
 
           <Button 
             type="submit" 
-            className="w-full h-14 text-lg rounded-full shadow-lg shadow-primary/25 font-bold"
+            className="w-full h-14 text-lg rounded-full shadow-xl shadow-primary/25 font-bold transition-transform hover:scale-[1.02] active:scale-95"
           >
             <Sparkles className="mr-2 h-5 w-5" />
             Generate My Dream Trip
