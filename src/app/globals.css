@@ -77,3 +77,33 @@
 .animate-float {
   animation: float 3s ease-in-out infinite;
 }
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .card, .shadow-xl, .shadow-lg, .shadow-md {
+    box-shadow: none !important;
+    border: 1px solid #e2e8f0 !important;
+  }
+  .bg-white {
+    background-color: white !important;
+  }
+  .max-w-7xl {
+    max-width: 100% !important;
+  }
+  .lg\:col-span-8, .lg\:col-span-4 {
+    grid-column: span 12 / span 12 !important;
+  }
+  @page {
+    margin: 1cm;
+  }
+}

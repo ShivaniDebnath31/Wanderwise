@@ -109,7 +109,7 @@ export function ItineraryDisplay({ itinerary, onNewTrip }: ItineraryDisplayProps
   return (
     <div className="min-h-screen bg-[#F8F9FC] pb-20 font-body">
       {/* Header */}
-      <div className="bg-white border-b sticky top-0 z-40 backdrop-blur-md bg-white/80">
+      <div className="bg-white border-b sticky top-0 z-40 backdrop-blur-md bg-white/80 no-print">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="sm" onClick={onNewTrip} className="rounded-full">
@@ -183,7 +183,7 @@ export function ItineraryDisplay({ itinerary, onNewTrip }: ItineraryDisplayProps
 
             {/* Day Selector Tabs */}
             <Tabs defaultValue="1" value={activeDay} onValueChange={setActiveDay} className="w-full">
-              <TabsList className="w-full justify-start bg-white border h-14 p-1 rounded-2xl mb-8 overflow-x-auto overflow-y-hidden">
+              <TabsList className="w-full justify-start bg-white border h-14 p-1 rounded-2xl mb-8 overflow-x-auto overflow-y-hidden no-print">
                 {currentItinerary.itinerary.map((day) => (
                   <TabsTrigger 
                     key={day.dayNumber} 
