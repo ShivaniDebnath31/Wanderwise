@@ -1,0 +1,16 @@
+{
+  "placeholderImages": [
+    {
+      "id": "hero-travel",
+      "description": "A beautiful landscape of a coastal city at sunset",
+      "imageUrl": "https://picsum.photos/seed/travel-1/1200/600",
+      "imageHint": "travel coastal city"
+    },
+    {
+      "id": "destination-placeholder",
+      "description": "A vibrant city street with cafes and people",
+      "imageUrl": "https://picsum.photos/seed/travel-2/800/400",
+      "imageHint": "city street cafe"
+    }
+  ]
+}
