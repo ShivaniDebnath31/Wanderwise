@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Plane } from "lucide-react";
 import ItineraryPlanner from "@/components/itinerary/itinerary-planner";
 
 export default function Home() {
@@ -35,28 +35,76 @@ export default function Home() {
               fill="none" 
               xmlns="http://www.w3.org/2000/svg"
             >
-              {/* The Path */}
+              <defs>
+                <linearGradient id="gradient-path" x1="50" y1="150" x2="340" y2="120" gradientUnits="userSpaceOnUse">
+                  <stop stopColor="#E91E63" />
+                  <stop offset="1" stopColor="#FF4081" />
+                </linearGradient>
+                <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+                  <feGaussianBlur in="SourceAlpha" stdDeviation="3" />
+                  <feOffset dx="0" dy="2" result="offsetblur" />
+                  <feComponentTransfer>
+                    <feFuncA type="linear" slope="0.2" />
+                  </feComponentTransfer>
+                  <feMerge>
+                    <feMergeNode />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+              </defs>
+
+              {/* Background Dotted Path */}
               <path 
+                d="M50 150C80 150 120 50 180 80C240 110 280 20 340 120" 
+                stroke="#E2E8F0" 
+                strokeWidth="2" 
+                strokeLinecap="round"
+                strokeDasharray="4 6"
+              />
+
+              {/* The Animated Route Path */}
+              <path 
+                id="route-path"
                 d="M50 150C80 150 120 50 180 80C240 110 280 20 340 120" 
                 stroke="url(#gradient-path)" 
                 strokeWidth="3" 
                 strokeLinecap="round"
                 className="animate-draw"
+                filter="url(#shadow)"
               />
               
-              {/* Dots */}
-              <circle cx="50" cy="150" r="5" fill="white" stroke="#E91E63" strokeWidth="2" />
-              <circle cx="180" cy="80" r="5" fill="#E91E63" />
-              <circle cx="260" cy="95" r="5" fill="#E91E63" />
-              <circle cx="300" cy="40" r="5" fill="#E91E63" stroke="rgba(233, 30, 99, 0.2)" strokeWidth="8" />
-              <circle cx="340" cy="120" r="5" fill="#E91E63" />
+              {/* Traveling Marker (Plane/Dot) */}
+              <g className="animate-travel">
+                <circle r="4" fill="#E91E63" />
+                <circle r="8" fill="#E91E63" className="animate-ping opacity-20" />
+              </g>
 
-              <defs>
-                <linearGradient id="gradient-path" x1="50" y1="150" x2="340" y2="120" gradientUnits="userSpaceOnUse">
-                  <stop stopColor="#E91E63" />
-                  <stop offset="1" stopColor="#E91E63" />
-                </linearGradient>
-              </defs>
+              {/* Interactive Waypoints */}
+              <g className="cursor-pointer group/wp" transform="translate(50, 150)">
+                <circle r="6" fill="white" stroke="#E91E63" strokeWidth="2" className="transition-transform group-hover/wp:scale-125" />
+                <title>Departure</title>
+              </g>
+              
+              <g className="cursor-pointer group/wp" transform="translate(180, 80)">
+                <circle r="4" fill="#E91E63" className="transition-transform group-hover/wp:scale-150" />
+                <title>Stop 1</title>
+              </g>
+
+              <g className="cursor-pointer group/wp" transform="translate(260, 95)">
+                <circle r="4" fill="#E91E63" className="transition-transform group-hover/wp:scale-150" />
+                <title>Stop 2</title>
+              </g>
+
+              <g className="cursor-pointer group/wp" transform="translate(300, 40)">
+                <circle r="5" fill="#E91E63" className="transition-transform group-hover/wp:scale-150" />
+                <circle r="12" fill="#E91E63" fillOpacity="0.1" className="animate-pulse" />
+                <title>Highlights</title>
+              </g>
+
+              <g className="cursor-pointer group/wp" transform="translate(340, 120)">
+                <circle r="6" fill="#E91E63" className="transition-all group-hover/wp:scale-125 group-hover/wp:fill-[#D81B60]" />
+                <title>Destination</title>
+              </g>
             </svg>
           </div>
 
@@ -86,7 +134,6 @@ export default function Home() {
 
       <footer className="py-8">
         <div className="max-w-7xl mx-auto px-8 border-t border-black/[0.03]">
-          {/* Invisible padding for visual balance */}
         </div>
       </footer>
 
@@ -98,7 +145,20 @@ export default function Home() {
         .animate-draw {
           stroke-dasharray: 1000;
           stroke-dashoffset: 1000;
-          animation: draw 2s ease-out forwards;
+          animation: draw 3s ease-in-out forwards;
+        }
+
+        @keyframes travel {
+          from { offset-distance: 0%; }
+          to { offset-distance: 100%; }
+        }
+        .animate-travel {
+          offset-path: path("M50 150C80 150 120 50 180 80C240 110 280 20 340 120");
+          animation: travel 4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+        }
+
+        .group/wp:hover circle {
+          filter: drop-shadow(0 0 4px rgba(233, 30, 99, 0.4));
         }
       `}</style>
     </div>
