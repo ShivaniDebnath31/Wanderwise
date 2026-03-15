@@ -82,7 +82,7 @@ export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
     resolver: zodResolver(formSchema),
     defaultValues: {
       destination: "",
-      startDate: new Date().toISOString().split('T')[0],
+      startDate: "", // Initialize empty to avoid hydration mismatch
       endDate: "",
       budget: "medium",
       customBudgetValue: "",
@@ -92,17 +92,25 @@ export function ItineraryForm({ onBack, onSubmit }: ItineraryFormProps) {
     },
   });
 
+  // Set initial date on mount
+  useEffect(() => {
+    const today = new Date().toISOString().split('T')[0];
+    form.setValue("startDate", today);
+  }, [form]);
+
   const watchedStartDate = form.watch("startDate");
   const watchedDurationDays = form.watch("durationDays");
 
   useEffect(() => {
     if (dateInputType === "duration" && watchedStartDate && watchedDurationDays) {
       const start = new Date(watchedStartDate);
-      const end = new Date(start);
-      // We add the duration - 1 because a 1-day trip ends on the same day usually, 
-      // or duration if we consider full days. Let's use duration as "nights + 1".
-      end.setDate(start.getDate() + watchedDurationDays);
-      form.setValue("endDate", end.toISOString().split('T')[0]);
+      
+      // Check if the date is valid before proceeding
+      if (!isNaN(start.getTime())) {
+        const end = new Date(start);
+        end.setDate(start.getDate() + watchedDurationDays);
+        form.setValue("endDate", end.toISOString().split('T')[0]);
+      }
     }
   }, [dateInputType, watchedStartDate, watchedDurationDays, form]);
 
