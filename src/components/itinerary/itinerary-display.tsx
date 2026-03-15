@@ -68,6 +68,7 @@ const chartConfig = {
 export function ItineraryDisplay({ itinerary, onNewTrip }: ItineraryDisplayProps) {
   const [activeDay, setActiveDay] = useState("1");
   const [refinedItinerary, setRefinedItinerary] = useState<GenerateItineraryOutput | null>(null);
+  const [isChatOpen, setIsChatOpen] = useState(false);
 
   const currentItinerary = refinedItinerary || itinerary;
   const { symbol, code } = currentItinerary.currency;
@@ -91,8 +92,8 @@ export function ItineraryDisplay({ itinerary, onNewTrip }: ItineraryDisplayProps
     },
   ];
 
-  const handleRefine = (newItineraryText: string) => {
-    console.log("Refined Itinerary Received", newItineraryText);
+  const handleRefine = (newItinerary: GenerateItineraryOutput) => {
+    setRefinedItinerary(newItinerary);
   };
 
   const handleExportPDF = () => {
@@ -121,7 +122,16 @@ export function ItineraryDisplay({ itinerary, onNewTrip }: ItineraryDisplayProps
               <h1 className="font-bold hidden sm:block">WanderWise AI</h1>
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 items-center">
+            <Button 
+              variant="default" 
+              size="sm" 
+              onClick={() => setIsChatOpen(true)} 
+              className="rounded-full bg-[#E91E63] hover:bg-[#D81B60] text-white shadow-lg shadow-pink-500/10"
+            >
+              <Sparkles className="h-4 w-4 mr-2" />
+              Customize with AI
+            </Button>
             <Button variant="outline" size="sm" onClick={handleExportPDF} className="rounded-full">
               <Download className="h-4 w-4 mr-2" />
               PDF
@@ -488,10 +498,12 @@ export function ItineraryDisplay({ itinerary, onNewTrip }: ItineraryDisplayProps
         </div>
       </div>
 
-      {/* Floating Refinement Chat */}
+      {/* Controlled Refinement Chat */}
       <ItineraryRefinementChat 
         currentItinerary={JSON.stringify(currentItinerary)} 
         onRefined={handleRefine} 
+        isOpen={isChatOpen}
+        onClose={() => setIsChatOpen(false)}
       />
 
       <style jsx global>{`
