@@ -61,6 +61,13 @@ const ItineraryAccommodationSchema = z.object({
   bookingLink: z.string().url().optional().describe('Optional booking link for the accommodation.'),
 });
 
+const SmartTravelInfoSchema = z.object({
+  weather: z.string().describe('Expected weather conditions and advice (e.g., "Expect mild temperatures (18-25°C). Light rain possible...").'),
+  packingSuggestions: z.array(z.string()).describe('List of recommended items to pack.'),
+  localEtiquette: z.array(z.string()).describe('Important cultural or behavioral tips.'),
+  emergencyContacts: z.array(z.string()).describe('Local emergency numbers and helpful contacts (e.g., "Police: 110").'),
+});
+
 const GenerateItineraryOutputSchema = z.object({
   tripSummary: z.string().describe('A brief, engaging summary of the entire trip itinerary.'),
   currency: z.object({
@@ -69,7 +76,7 @@ const GenerateItineraryOutputSchema = z.object({
   }),
   itinerary: z.array(ItineraryDayPlanSchema).describe('A day-by-day breakdown of the travel plan.'),
   totalEstimatedCost: z.number().describe('The total estimated cost for the entire trip in local currency.'),
-  generalTravelTips: z.array(z.string()).describe('General smart travel tips for the destination.'),
+  smartTravelInfo: SmartTravelInfoSchema.describe('Comprehensive local travel intelligence.'),
   accommodationSuggestions: z.array(ItineraryAccommodationSchema).describe('Overall accommodation suggestions for the trip, with at least one option.'),
 });
 export type GenerateItineraryOutput = z.infer<typeof GenerateItineraryOutputSchema>;
@@ -92,6 +99,7 @@ Strictly follow these guidelines:
 8.  **Output Format**: The response MUST be a JSON object conforming to the provided schema.
 9.  **Cost Estimates**: Provide realistic estimated costs in LOCAL CURRENCY for activities, meals, and accommodations.
 10. **Accommodation**: Provide at least one specific accommodation suggestion with coordinates.
+11. **Smart Travel Info**: Research and provide accurate local weather, packing lists, cultural etiquette, and emergency contact numbers for the destination.
 
 Generate the personalized itinerary now.`,
 });
