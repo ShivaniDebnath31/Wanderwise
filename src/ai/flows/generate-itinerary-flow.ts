@@ -25,7 +25,7 @@ export type GenerateItineraryInput = z.infer<typeof GenerateItineraryInputSchema
 // Output Schema - Detailed breakdown
 const ItineraryActivitySchema = z.object({
   time: z.string().describe('Suggested time for the activity (e.g., "9:00 AM", "Morning").'),
-  description: z.string().describe('Detailed description of the activity or attraction.'),
+  description: z.string().describe('A concise, impactful heading or title for the activity. Avoid long paragraphs.'),
   location: z.string().describe('Name or address of the location.'),
   coordinates: z.object({
     lat: z.number().describe('Latitude of the location.'),
@@ -100,11 +100,12 @@ Strictly follow these guidelines:
 5.  **Travelers**: There are {{{numberOfTravelers}}} travelers. All cost estimates should be per person unless explicitly stated otherwise.
 6.  **Budget**: The budget preference is '{{{budget}}}'. Tailor recommendations to fit this budget.
 7.  **Travel Styles**: Consider these travel styles: {{{travelStyles}}}.
-8.  **Output Format**: The response MUST be a JSON object conforming to the provided schema.
-9.  **Cost Estimates**: Provide realistic estimated costs in LOCAL CURRENCY for activities, meals, and accommodations.
-10. **Accommodation**: Provide at least one specific accommodation suggestion with coordinates.
-11. **Culinary Stops**: For every meal (Breakfast, Lunch, Dinner), you MUST suggest a specific restaurant or local food spot (restaurantName), describe why it's great (description), identify a specific "must-try" dish (mustTryFood), and explain the cultural context or typical cuisine of that place (culturalContext).
-12. **Smart Travel Info**: Research and provide accurate local weather, packing lists, cultural etiquette, and emergency contact numbers for the destination.
+8.  **Activity Headings**: For each activity, provide a short, catchy title or heading (e.g., "The Louvre Museum Tour") in the 'description' field. Do NOT provide long paragraphs of text. Use the 'tips' array for any specific advice.
+9.  **Output Format**: The response MUST be a JSON object conforming to the provided schema.
+10. **Cost Estimates**: Provide realistic estimated costs in LOCAL CURRENCY for activities, meals, and accommodations.
+11. **Accommodation**: Provide at least one specific accommodation suggestion with coordinates.
+12. **Culinary Stops**: For every meal (Breakfast, Lunch, Dinner), you MUST suggest a specific restaurant or local food spot (restaurantName), describe why it's great (description), identify a specific "must-try" dish (mustTryFood), and explain the cultural context or typical cuisine of that place (culturalContext).
+13. **Smart Travel Info**: Research and provide accurate local weather, packing lists, cultural etiquette, and emergency contact numbers for the destination.
 
 Generate the personalized itinerary now.`,
 });

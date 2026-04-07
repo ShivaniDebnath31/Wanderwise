@@ -13,7 +13,7 @@ import {z} from 'genkit';
 // Re-using the structure from generate-itinerary-flow to ensure UI consistency
 const ItineraryActivitySchema = z.object({
   time: z.string().describe('Suggested time for the activity (e.g., "9:00 AM", "Morning").'),
-  description: z.string().describe('Detailed description of the activity or attraction.'),
+  description: z.string().describe('A concise heading or title for the activity. No long paragraphs.'),
   location: z.string().describe('Name or address of the location.'),
   coordinates: z.object({
     lat: z.number().describe('Latitude of the location.'),
@@ -100,7 +100,9 @@ const prompt = ai.definePrompt({
   output: {schema: RefineItineraryOutputSchema},
   prompt: `You are an expert travel agent. Your goal is to update an existing travel itinerary based on the user's specific request.
 
-Carefully review the current JSON itinerary and apply the changes requested by the user. Ensure the updated itinerary remains realistic, practical, and preserves the structured format. 
+Strictly follow these formatting rules:
+1. **Activity Titles**: Ensure all activity descriptions are concise headings or titles (e.g., "Visit the Eiffel Tower"). Avoid long descriptive paragraphs. Put additional details in the tips array if needed.
+2. **Preserve Structure**: Maintain the JSON structure while applying the requested changes.
 
 Current Itinerary (JSON):
 {{currentItinerary}}
