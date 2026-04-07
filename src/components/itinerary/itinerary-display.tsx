@@ -31,6 +31,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { ItineraryRefinementChat } from "./itinerary-refinement-chat";
+import { ShareDialog } from "./share-dialog";
 import { 
   PieChart, 
   Pie, 
@@ -69,6 +70,7 @@ export function ItineraryDisplay({ itinerary, onNewTrip }: ItineraryDisplayProps
   const [activeDay, setActiveDay] = useState("1");
   const [refinedItinerary, setRefinedItinerary] = useState<GenerateItineraryOutput | null>(null);
   const [isChatOpen, setIsChatOpen] = useState(false);
+  const [isShareOpen, setIsShareOpen] = useState(false);
 
   const currentItinerary = refinedItinerary || itinerary;
   const { symbol, code } = currentItinerary.currency;
@@ -119,7 +121,7 @@ export function ItineraryDisplay({ itinerary, onNewTrip }: ItineraryDisplayProps
             <Separator orientation="vertical" className="h-6" />
             <div className="flex items-center gap-2">
               <Plane className="h-5 w-5 text-[#E91E63]" />
-              <h1 className="font-bold hidden sm:block">WanderWise AI</h1>
+              <h1 className="font-bold hidden sm:block text-[#1A1F36]">WanderWise AI</h1>
             </div>
           </div>
           <div className="flex gap-2 items-center">
@@ -136,7 +138,7 @@ export function ItineraryDisplay({ itinerary, onNewTrip }: ItineraryDisplayProps
               <Download className="h-4 w-4 mr-2" />
               PDF
             </Button>
-            <Button variant="outline" size="sm" className="rounded-full">
+            <Button variant="outline" size="sm" onClick={() => setIsShareOpen(true)} className="rounded-full">
               <Share2 className="h-4 w-4" />
             </Button>
           </div>
@@ -504,6 +506,14 @@ export function ItineraryDisplay({ itinerary, onNewTrip }: ItineraryDisplayProps
         onRefined={handleRefine} 
         isOpen={isChatOpen}
         onClose={() => setIsChatOpen(false)}
+      />
+
+      {/* Share Dialog */}
+      <ShareDialog
+        itinerary={currentItinerary}
+        isOpen={isShareOpen}
+        onOpenChange={setIsShareOpen}
+        onDownloadPDF={handleExportPDF}
       />
 
       <style jsx global>{`
